@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); /* Darker gradient for better glass contrast */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #e0e0e0; /* Lighter text for dark background */
+        }
+        /* Lock body scroll when modal is open */
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.08); /* Slightly transparent navbar */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            width: 100%;
+            padding: 1rem 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+        }
+        .navbar-brand {
+            color: #fff !important;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        .navbar-brand .fa-home {
+            margin-right: 8px;
+        }
+        .navbar-toggler {
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.7%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+        .navbar-nav .nav-link {
+            color: #fff !important;
+            padding: 0.5rem 1rem;
+        }
+        .navbar-nav .nav-link:hover {
+            color: #d1d1d1 !important;
+        }
+
+        .content-wrapper {
+            margin-top: 90px; /* Space for fixed navbar */
+            width: 100%;
+            max-width: 900px;
+            padding: 20px;
+        }
+        .youtube-link {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            color: #e0e0e0;
+        }
+        .youtube-link a {
+            color: #00bfff; /* Brighter blue for link */
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+        .youtube-link a:hover {
+            color: #4dc3ff;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08); /* Transparent background */
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px); /* Glass blur effect */
+            -webkit-backdrop-filter: blur(8px); /* For Safari */
+            padding: 25px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-card h4 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 1.6rem;
+            font-weight: 600;
+        }
+        .glass-card .btn-custom {
+            background: linear-gradient(90deg, #1e90ff, #00bfff); /* Blue gradient button */
+            border: none;
+            color: #fff;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: fit-content;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+        }
+        .glass-card .btn-custom:hover {
+            background: linear-gradient(90deg, #00bfff, #1e90ff);
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(0, 191, 255, 0.4);
+        }
+        .glass-card .btn-custom .fas {
+            margin-left: 10px;
+            transition: transform 0.3s ease;
+        }
+        .glass-card .btn-custom:hover .fas {
+            transform: translateX(5px);
+        }
+        .glass-card .update-status {
+            font-size: 0.9rem;
+            color: #bbb;
+            margin-top: 15px;
+        }
+        .glass-card .status-soon {
+            color: #ffda6a; /* Yellow for "soon will be update" */
+        }
+        .glass-card .status-days {
+            color: #8edeff; /* Light blue for "X days ago updated" */
+        }
+
+        /* Input Page (Generic for all services) */
+        .service-input-page {
+            display: none; /* Hidden by default */
+            grid-column: 1 / -1; /* Spans full width */
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 30px;
+            text-align: center;
+            flex-direction: column; /* To make content stack vertically */
+            align-items: center;
+        }
+        .service-input-page h4 {
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+        .input-group-glass {
+            display: flex;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto 20px auto;
+        }
+        .input-group-glass .form-control {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 8px 0 0 8px;
+            transition: all 0.3s ease;
+        }
+        .input-group-glass .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        .input-group-glass .form-control:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: none;
+        }
+        .input-group-glass .btn-submit-link { /* Changed from btn-search */
+            background: linear-gradient(45deg, #28a745, #218838); /* Green gradient for submit */
+            border: none;
+            color: #fff;
+            padding: 12px 25px;
+            border-radius: 0 8px 8px 0;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+        .input-group-glass .btn-submit-link:hover {
+            background: linear-gradient(45deg, #218838, #28a745);
+            transform: translateY(-1px);
+        }
+        .back-button-container {
+            margin-top: 30px;
+        }
+        .btn-back {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .btn-back:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+        }
+        .submission-feedback {
+            margin-top: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        .submission-feedback.success {
+            color: #28a745; /* Green */
+        }
+        .submission-feedback.error {
+            color: #dc3545; /* Red */
+        }
+
+        .footer {
+            margin-top: auto; /* Pushes footer to the bottom */
+            width: 100%;
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e0e0e0;
+            font-size: 0.9rem;
+        }
+
+        /* Ads Modal Specific Styles (Refined Glassmorphism) */
+        #adsModal .modal-dialog {
+            max-width: 400px; /* Smaller width for the modal */
+        }
+        #adsModal .modal-content {
+            background: rgba(255, 255, 255, 0.15); /* Semi-transparent glass background */
+            border-radius: 20px; /* More rounded corners */
+            border: 1px solid rgba(255, 255, 255, 0.3); /* Glass border */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); /* Deeper shadow */
+            backdrop-filter: blur(15px); /* Stronger blur for glass */
+            -webkit-backdrop-filter: blur(15px);
+            color: #fff; /* White text for contrast */
+            text-align: center;
+            padding: 25px;
+        }
+        #adsModal .modal-header {
+            border-bottom: none;
+            padding-bottom: 0;
+            justify-content: center;
+        }
+        #adsModal .modal-body {
+            padding-top: 0;
+            padding-bottom: 25px;
+        }
+        #adsModal .modal-footer {
+            border-top: none;
+            padding-top: 0;
+            justify-content: center;
+        }
+        #adsModal .fa-thumbs-up {
+            font-size: 3.5rem; /* Slightly smaller icon */
+            color: #00bfff; /* Brighter blue for icon */
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.1); /* Subtle icon background */
+            border-radius: 50%;
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(0, 191, 255, 0.3);
+        }
+        #adsModal h5 {
+            font-size: 1.6rem; /* Slightly smaller title */
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 8px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        #adsModal p {
+            font-size: 1rem; /* Smaller paragraph text */
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        .ad-button-wrapper {
+            background: rgba(255, 255, 255, 0.1); /* Glassy background for button wrapper */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+        .ad-button-wrapper:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.2);
+        }
+        .ad-button-wrapper div {
+            text-align: left;
+        }
+        .ad-button-wrapper span {
+            font-size: 1rem;
+            color: #fff;
+            font-weight: 600;
+        }
+        .ad-button-wrapper small {
+            font-size: 0.8rem; /* Smaller disclaimer text */
+            color: rgba(255, 255, 255, 0.7);
+            display: block;
+            margin-top: 3px;
+        }
+        .ad-button-wrapper .btn-play-ad {
+            background: linear-gradient(45deg, #1e90ff, #00bfff); /* Blue gradient for play button */
+            color: #fff;
+            border-radius: 50%;
+            width: 40px; /* Smaller play button */
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem; /* Smaller icon inside button */
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 191, 255, 0.4);
+            transition: all 0.3s ease;
+        }
+        .ad-button-wrapper .btn-play-ad:hover {
+            background: linear-gradient(45deg, #00bfff, #1e90ff);
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 191, 255, 0.6);
+        }
+        #adTimer {
+            font-size: 1rem; /* Smaller timer text */
+            font-weight: bold;
+            color: #00bfff;
+            margin-left: 8px;
+            display: none;
+        }
+        #closeAdBtn {
+            display: none;
+            background: linear-gradient(45deg, #dc3545, #ff5e62); /* Red gradient for close button */
+            color: #fff;
+            border: none;
+            padding: 10px 20px; /* Smaller close button */
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-top: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.4);
+        }
+        #closeAdBtn:hover {
+            background: linear-gradient(45deg, #ff5e62, #dc3545);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.6);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .card-grid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            }
+        }
+        @media (max-width: 576px) {
+            .content-wrapper {
+                padding: 15px;
+            }
+            .glass-card h4, .service-input-page h4 {
+                font-size: 1.4rem;
+            }
+            .glass-card .btn-custom {
+                font-size: 1rem;
+                padding: 10px 20px;
+            }
+            .input-group-glass .form-control, .input-group-glass .btn-submit-link { /* Changed from btn-search */
+                padding: 10px 15px;
+            }
+            #adsModal .modal-dialog {
+                max-width: 90%; /* Adjust for very small screens */
+                margin: 0 auto;
+            }
+            #adsModal .fa-thumbs-up {
+                font-size: 2.5rem;
+                padding: 10px;
+            }
+            #adsModal h5 {
+                font-size: 1.3rem;
+            }
+            #adsModal p {
+                font-size: 0.9rem;
+            }
+            .ad-button-wrapper {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .ad-button-wrapper .btn-play-ad {
+                margin-top: 10px;
+            }
+        }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#" onclick="showSection('dashboard')">
+                <i class="fas fa-home"></i> Home
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="https://www.youtube.com/" target="_blank">Join our YouTube Channel</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <p class="youtube-link">Join our <a href="https://www.youtube.com/" target="_blank">Youtube Channel</a></p>
+
+        <div class="card-grid" id="dashboardGrid">
+            <div class="glass-card">
+                <h4>Followers 👥</h4>
+                <button class="btn btn-custom" data-service-id="followers" data-service-name="Followers" data-icon-class="user-plus">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-soon">soon will be update</p>
+            </div>
+
+            <div class="glass-card">
+                <h4>Like ❤️</h4>
+                <button class="btn btn-custom" data-service-id="hearts" data-service-name="Hearts" data-icon-class="heart">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-days">2 days ago updated</p>
+            </div>
+
+            <div class="glass-card">
+                <h4>Comments Hearts 💬</h4>
+                <button class="btn btn-custom" data-service-id="comments-hearts" data-service-name="Comments Hearts" data-icon-class="comment-dots">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-days">2 days ago updated</p>
+            </div>
+
+            <div class="glass-card">
+                <h4>Views 👁️‍🗨️</h4>
+                <button class="btn btn-custom" data-service-id="views" data-service-name="Views" data-icon-class="eye">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-days">2 days ago updated</p>
+            </div>
+
+            <div class="glass-card">
+                <h4>Shares </h4>
+                <button class="btn btn-custom" data-service-id="shares" data-service-name="Shares" data-icon-class="share-alt">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-days">2 days ago updated</p>
+            </div>
+
+            <div class="glass-card">
+                <h4>Favorites </h4>
+                <button class="btn btn-custom" data-service-id="favorites" data-service-name="Favorites" data-icon-class="star">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-days">2 days ago updated</p>
+            </div>
+
+            <div class="glass-card">
+                <h4>Live Stream</h4>
+                <button class="btn btn-custom" data-service-id="live-stream" data-service-name="Live Stream" data-icon-class="video">
+                    Go <i class="fas fa-arrow-right"></i>
+                </button>
+                <p class="update-status status-soon">soon will be update</p>
+            </div>
+        </div>
+
+
+
+  <div class="modal fade" id="adsModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="adsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <i class="fas fa-thumbs-up"></i>
+                </div>
+                <div class="modal-body">
+                    <h5 class="modal-title" id="adsModalLabel">Unlock more content</h5>
+                    <p>Take action to continue accessing the content on this site</p>
+                    <div class="ad-button-wrapper">
+                        <div>
+                            <span>View a short ad</span>
+                            <small>Site-wide access for 4 hours</small> </div>
+                        <button class="btn btn-play-ad" id="playAdBtn">
+                            <i class="fas fa-play"></i> <span id="adTimer" style="display:none;"></span>
+                        </button>
+                    </div>
+                    <button class="btn" id="closeAdBtn" style="display:none;">Close & Unlock</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+
+        <div class="service-input-page" id="serviceInputPage">
+            <h4 id="servicePageTitle"></h4>
+            <div class="input-group-glass">
+                <input type="text" class="form-control" id="serviceInputUrl" placeholder="Enter Video URL">
+                <button class="btn btn-submit-link" id="submitLinkBtn"><i class="fas fa-paper-plane"></i> Submit</button>
+            </div>
+            <p id="submissionFeedback" class="submission-feedback"></p>
+            <div class="back-button-container">
+                <button class="btn btn-back" onclick="showSection('dashboard')">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Zefoy © 2025
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // আপনার Firebase কনফিগারেশন অবজেক্ট - এটি অপরিবর্তিত থাকবে
+        const firebaseConfig = {
+            apiKey: "AIzaSyAtneS2XhaMgovzFRNKdRc6IwUT96lDNU8",
+            authDomain: "ecoapp-53842.firebaseapp.com",
+            projectId: "ecoapp-53842",
+            storageBucket: "ecoapp-53842.firebasestorage.app",
+            messagingSenderId: "1058570441974",
+            appId: "1:1058570441974:web:3861edae678d50b08708d7",
+            measurementId: "G-36FH1SHCQH"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Adsterra Direct Link (Replace with your actual link)
+        const ADSTERRA_DIRECT_LINK = "https://www.revenuecpmgate.com/rp50n8hdu8?key=e38fa10f7d3c34605f6b4ef2cb81f0dc"; 
+        const AD_TIMER_DURATION = 10; // Ad viewing time in seconds
+
+        // 4 Hours in milliseconds for the hide duration (4 hours * 60 minutes * 60 seconds * 1000 milliseconds)
+        const AD_HIDE_DURATION = 4 * 60 * 60 * 1000; 
+
+        let adTimerInterval;
+        let countdown = AD_TIMER_DURATION;
+        let currentServiceType = { id: '', name: '', icon: '' }; // To store the service type that was clicked
+
+        // --- Local Storage and Ads Visibility Logic ---
+
+        // Determines if the Ads Modal should be shown based on localStorage
+        function shouldShowAds() {
+            const hiddenUntil = localStorage.getItem('adsHiddenUntil');
+            if (!hiddenUntil) {
+                // No timestamp saved, so show the ad.
+                return true;
+            }
+            const hiddenUntilTimestamp = parseInt(hiddenUntil, 10);
+            const currentTime = Date.now();
+            
+            // If current time is past the hiddenUntil timestamp, show the ad.
+            return currentTime > hiddenUntilTimestamp;
+        }
+
+        // Hides the Ads for the defined duration (4 hours)
+        function hideAdsForDuration() {
+            const hideUntil = Date.now() + AD_HIDE_DURATION;
+            localStorage.setItem('adsHiddenUntil', hideUntil.toString());
+            console.log(`Ads will be hidden until: ${new Date(hideUntil).toLocaleString()}`);
+        }
+
+        // --- Utility Functions ---
+
+        function isValidUrl(string) {
+            try {
+                new URL(string);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function generateUniqueUserName() {
+            const adjectives = ["Anonymous", "Quick", "Smart", "Brave", "Silent", "Fast", "Clever"];
+            const nouns = ["User", "Guest", "Visitor", "Client", "Seeker", "Agent"];
+            const randomAdj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            const randomNoun = nouns[Math.floor(Math.random() * nouns.length)];
+            const randomNumber = Math.floor(Math.random() * 10000);
+            return `${randomAdj}${randomNoun}${randomNumber}`;
+        }
+
+        function getUserIdentifier() {
+            let userId = localStorage.getItem('appUserId');
+            let userName = localStorage.getItem('appUserName');
+
+            if (!userId) {
+                userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                userName = generateUniqueUserName();
+                localStorage.setItem('appUserId', userId);
+                localStorage.setItem('appUserName', userName);
+            }
+            return { userId, userName };
+        }
+
+        // --- Submission Logic ---
+
+        async function submitLink() {
+            const urlInput = document.getElementById('serviceInputUrl');
+            const feedbackElement = document.getElementById('submissionFeedback');
+            const submitBtn = document.getElementById('submitLinkBtn');
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                feedbackElement.textContent = "Please enter a URL.";
+                feedbackElement.className = "submission-feedback error";
+                return;
+            }
+
+            if (!isValidUrl(url)) {
+                feedbackElement.textContent = "Please enter a valid URL (e.g., https://www.youtube.com/watch?v=...).";
+                feedbackElement.className = "submission-feedback error";
+                return;
+            }
+
+            feedbackElement.textContent = "Submitting...";
+            feedbackElement.className = "submission-feedback";
+            submitBtn.disabled = true;
+
+            const { userId, userName } = getUserIdentifier();
+
+            try {
+                await db.collection('submissions').add({
+                    userId: userId,
+                    userName: userName,
+                    serviceType: currentServiceType.id, // Use the stored currentServiceType ID
+                    url: url,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'pending' // Initial status for admin panel
+                });
+
+                feedbackElement.textContent = "Link submitted successfully!";
+                feedbackElement.className = "submission-feedback success";
+                urlInput.value = ''; // Clear input
+            } catch (error) {
+                console.error("Error submitting document: ", error);
+                feedbackElement.textContent = "Error submitting link. Please try again.";
+                feedbackElement.className = "submission-feedback error";
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        // --- Core Section Switching Logic ---
+        function showSection(sectionId) {
+            const dashboardGrid = document.getElementById('dashboardGrid');
+            const serviceInputPage = document.getElementById('serviceInputPage');
+
+            if (sectionId === 'dashboard') {
+                dashboardGrid.style.display = 'grid';
+                serviceInputPage.style.display = 'none';
+                document.getElementById('submissionFeedback').textContent = ''; // Clear feedback
+                document.getElementById('serviceInputUrl').value = ''; // Clear URL input
+                currentServiceType = { id: '', name: '', icon: '' }; // Reset service type
+            } else if (sectionId === 'service-input') {
+                dashboardGrid.style.display = 'none';
+                serviceInputPage.style.display = 'flex'; // This is the correct display for your CSS
+            }
+            
+            // Close navbar toggler on mobile after click
+            const navbarToggler = document.querySelector('.navbar-toggler');
+            const navbarCollapse = document.getElementById('navbarNav');
+            if (navbarToggler && navbarCollapse.classList.contains('show')) {
+                new bootstrap.Collapse(navbarCollapse, { toggle: false }).hide();
+            }
+        }
+
+        function showServicePage(serviceId, serviceName, iconClass) {
+            // Save the attempted service details
+            currentServiceType = { id: serviceId, name: serviceName, icon: iconClass };
+
+            // 1. Before showing the service page, check if ads need to be shown
+            if (shouldShowAds()) {
+                const adsModalElement = document.getElementById('adsModal');
+                // Ensure modal instance is initialized or retrieved
+                let adsModal = bootstrap.Modal.getInstance(adsModalElement) || new bootstrap.Modal(adsModalElement); 
+                adsModal.show();
+                document.body.classList.add('modal-open'); // Prevent scrolling of background
+                return; // Stop here, wait for ad to be closed
+            }
+
+            // 2. If ads are hidden (or after closing the ad modal), proceed to the service page
+            const servicePageTitle = document.getElementById('servicePageTitle');
+            const serviceInputUrl = document.getElementById('serviceInputUrl');
+
+            // Update title and placeholder
+            servicePageTitle.innerHTML = `<i class="fas fa-${iconClass} me-2"></i> ${serviceName}`;
+            serviceInputUrl.placeholder = `Enter Video URL for ${serviceName}`;
+            document.getElementById('submissionFeedback').textContent = ''; // Clear feedback when switching service
+            document.getElementById('serviceInputUrl').value = ''; // Clear URL input
+
+            // Display the generic service input page
+            showSection('service-input');
+        }
+
+
+        // Event listener for the submit button
+        document.getElementById('submitLinkBtn').addEventListener('click', submitLink);
+
+        // --- Ads Modal Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const adsModalElement = document.getElementById('adsModal');
+            const playAdBtn = document.getElementById('playAdBtn');
+            const closeAdBtn = document.getElementById('closeAdBtn');
+            const body = document.body;
+            
+            // Initialize modal instance
+            let adsModal = new bootstrap.Modal(adsModalElement);
+
+            // Use event delegation for buttons that were in the original HTML
+            document.querySelectorAll('.glass-card .btn-custom').forEach(button => {
+                button.addEventListener('click', () => {
+                    const serviceId = button.getAttribute('data-service-id');
+                    const serviceName = button.getAttribute('data-service-name');
+                    const iconClass = button.getAttribute('data-icon-class');
+                    showServicePage(serviceId, serviceName, iconClass);
+                });
+            });
+
+            playAdBtn.addEventListener('click', () => {
+                // Open Adsterra link in new tab
+                window.open(ADSTERRA_DIRECT_LINK, '_blank');
+                
+                // Disable the play button and start timer
+                playAdBtn.disabled = true;
+                
+                // Temporarily update button content to show timer
+                playAdBtn.innerHTML = '<i class="fas fa-hourglass-start"></i> <span id="adTimer" style="display:inline;"></span>';
+                const currentAdTimerSpanInButton = playAdBtn.querySelector('#adTimer');
+                
+                countdown = AD_TIMER_DURATION;
+                if (currentAdTimerSpanInButton) {
+                    currentAdTimerSpanInButton.textContent = countdown;
+                }
+                
+                adTimerInterval = setInterval(() => {
+                    countdown--;
+                    if (currentAdTimerSpanInButton) {
+                        currentAdTimerSpanInButton.textContent = countdown;
+                    }
+                    if (countdown <= 0) {
+                        clearInterval(adTimerInterval);
+                        if (currentAdTimerSpanInButton) {
+                            currentAdTimerSpanInButton.style.display = 'none';
+                        }
+                        
+                        // Show completion and close button
+                        playAdBtn.innerHTML = '<i class="fas fa-check-circle"></i> Completed!'; // Indicate ad finished
+                        playAdBtn.classList.add('btn-success');
+                        closeAdBtn.style.display = 'inline-block'; // Show close button
+                    }
+                }, 1000);
+            });
+
+            closeAdBtn.addEventListener('click', () => {
+                // 1. Set the 4-hour timeout in Local Storage
+                hideAdsForDuration();
+                
+                // 2. Hide the modal
+                adsModal.hide();
+                body.classList.remove('modal-open'); // Re-enable scrolling
+                
+                // 3. Automatically redirect to the intended service page
+                if (currentServiceType.id) {
+                    // Call showServicePage again. This time, shouldShowAds() will return false, and it will proceed.
+                    showServicePage(currentServiceType.id, currentServiceType.name, currentServiceType.icon);
+                }
+            });
+
+            // Reset modal state when it's closed
+            adsModalElement.addEventListener('hidden.bs.modal', function () {
+                clearInterval(adTimerInterval);
+                countdown = AD_TIMER_DURATION;
+                
+                playAdBtn.disabled = false;
+                
+                // Reset play button's inner HTML to original state
+                const originalPlayIcon = '<i class="fas fa-play"></i> <span id="adTimer" style="display:none;"></span>';
+                playAdBtn.innerHTML = originalPlayIcon; // Reset to original state
+                
+                playAdBtn.classList.remove('btn-success');
+                closeAdBtn.style.display = 'none';
+                
+                // Ensure adTimerSpan is correctly hidden
+                const currentAdTimerSpan = playAdBtn.querySelector('#adTimer');
+                if (currentAdTimerSpan) {
+                    currentAdTimerSpan.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
